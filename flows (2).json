@@ -1,0 +1,265 @@
+[
+    {
+        "id": "b3d2e3cfa847eb31",
+        "type": "tab",
+        "label": "Température MQTT LoRa",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "chirpstack-mqtt",
+        "type": "mqtt in",
+        "z": "b3d2e3cfa847eb31",
+        "name": "ChirpStack Uplink",
+        "topic": "application/+/device/+/event/up",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "chirpstack-broker",
+        "nl": false,
+        "rap": false,
+        "rh": 0,
+        "inputs": 0,
+        "x": 270,
+        "y": 220,
+        "wires": [
+            [
+                "extract-temperature"
+            ]
+        ]
+    },
+    {
+        "id": "extract-temperature",
+        "type": "function",
+        "z": "b3d2e3cfa847eb31",
+        "name": "Extraire température",
+        "func": "// Vérifier si le décodage contient la température\nif (msg.payload.object && msg.payload.object.temperature !== undefined) {\n    return {\n        payload: msg.payload.object.temperature,\n        device: msg.payload.devEUI,\n        timestamp: msg.payload.rxInfo[0].time\n    };\n} else {\n    node.warn(\"Données de température manquantes\");\n    node.warn(\"Payload reçu: \" + JSON.stringify(msg.payload));\n    return null;\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 470,
+        "y": 220,
+        "wires": [
+            [
+                "debug",
+                "temperature-display",
+                "f6775249f80635f3",
+                "616103b02c99f40f"
+            ]
+        ]
+    },
+    {
+        "id": "temperature-display",
+        "type": "debug",
+        "z": "b3d2e3cfa847eb31",
+        "name": "Afficher température",
+        "active": false,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "x": 760,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "debug",
+        "type": "debug",
+        "z": "b3d2e3cfa847eb31",
+        "name": "Debug Raw",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "targetType": "msg",
+        "x": 670,
+        "y": 270,
+        "wires": []
+    },
+    {
+        "id": "f6775249f80635f3",
+        "type": "ui_gauge",
+        "z": "b3d2e3cfa847eb31",
+        "name": "Temperature",
+        "group": "grp_dashboard",
+        "order": 8,
+        "width": 0,
+        "height": 0,
+        "gtype": "gage",
+        "title": "gauge",
+        "label": "units",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "50",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 750,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "616103b02c99f40f",
+        "type": "ui_button",
+        "z": "b3d2e3cfa847eb31",
+        "name": "Activer Pompe",
+        "group": "grp_dashboard",
+        "order": 5,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "🚰 Activer Pompe",
+        "tooltip": "Arroser pendant 30 secondes",
+        "color": "red",
+        "bgcolor": "#4CAF50",
+        "className": "",
+        "icon": "",
+        "payload": "ON",
+        "payloadType": "str",
+        "topic": "pump/command",
+        "topicType": "str",
+        "x": 720,
+        "y": 500,
+        "wires": [
+            [
+                "15b01fa4b4d1df8d",
+                "529712e86233e5fc"
+            ]
+        ]
+    },
+    {
+        "id": "15b01fa4b4d1df8d",
+        "type": "ui_text",
+        "z": "b3d2e3cfa847eb31",
+        "group": "grp_dashboard",
+        "order": 6,
+        "width": 3,
+        "height": 1,
+        "name": "Statut Pompe",
+        "label": "Statut:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 980,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "529712e86233e5fc",
+        "type": "delay",
+        "z": "b3d2e3cfa847eb31",
+        "name": "Désactiver après 30s",
+        "pauseType": "delay",
+        "timeout": "30",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "outputs": 1,
+        "x": 680,
+        "y": 600,
+        "wires": [
+            [
+                "0aea4a6341ec4d02"
+            ]
+        ]
+    },
+    {
+        "id": "0aea4a6341ec4d02",
+        "type": "change",
+        "z": "b3d2e3cfa847eb31",
+        "name": "Commande OFF",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "OFF",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 880,
+        "y": 600,
+        "wires": [
+            [
+                "14cd866a837b3533",
+                "15b01fa4b4d1df8d"
+            ]
+        ]
+    },
+    {
+        "id": "14cd866a837b3533",
+        "type": "mqtt out",
+        "z": "b3d2e3cfa847eb31",
+        "name": "Commander Pompe",
+        "topic": "supcom/plantmonitor/pump/command",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "chirpstack-broker",
+        "x": 1080,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "chirpstack-broker",
+        "type": "mqtt-broker",
+        "name": "ChirpStack Broker",
+        "broker": "192.168.5.120",
+        "port": "1883",
+        "clientid": "",
+        "usetls": false,
+        "compatmode": true,
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": ""
+    },
+    {
+        "id": "grp_dashboard",
+        "type": "ui_group",
+        "name": "Capteurs",
+        "tab": "tab_dashboard",
+        "order": 1,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "tab_dashboard",
+        "type": "ui_tab",
+        "name": "Dashboard MQTT",
+        "icon": "dashboard",
+        "order": 1
+    }
+]

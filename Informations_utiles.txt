@@ -1,0 +1,96 @@
+static const u1_t PROGMEM APPEUI[8] = { 
+   0x21,0x11,0x11,0x11,0x11,0x11,0x11,0x21
+};
+static const u1_t PROGMEM DEVEUI[8] = { 
+  0x21,0x22,0x22,0x22,0x22,0x22,0x22,0x21 
+};
+static const u1_t PROGMEM APPKEY[16] = {
+  0x21,0x22,0x22,0x22,0x22,0x22,0x22,0x22,
+  0x22,0x22,0x22,0x22,0x22,0x22,0x22,0x21
+};
+compte_chirpstack:
+admin
+sup2425@med
+Lien de dashboard:
+http://127.0.0.1:1880/ui
+Topics:
+application/+/device/+/event/up
+
+code uplink:          
+
+#define CFG_eu868 1
+#define CFG_sx1276_radio 1
+
+#include <lmic.h>
+#include <hal/hal.h>
+#include <SPI.h>
+#include <DHT.h>
+
+#define DHTPIN 3
+#define DHTTYPE DHT11
+DHT dht(DHTPIN, DHTTYPE);
+
+// OTAA Keys (⚠️ LSB pour AppEUI et DevEUI)
+static const u1_t PROGMEM APPEUI[8]  = { 0x21, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x21 };
+static const u1_t PROGMEM DEVEUI[8]  = { 0x21, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x21 };
+static const u1_t PROGMEM APPKEY[16] = {
+  0x21, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22,
+  0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x21
+};
+
+void os_getArtEui(u1_t* buf) { memcpy_P(buf, APPEUI, 8); }
+void os_getDevEui(u1_t* buf) { memcpy_P(buf, DEVEUI, 8); }
+void os_getDevKey(u1_t* buf) { memcpy_P(buf, APPKEY, 16); }
+
+// Broches LoRa SX1276 (LoRa32u4 II)
+const lmic_pinmap lmic_pins = {
+  .nss = 8,
+  .rxtx = LMIC_UNUSED_PIN,
+  .rst = 4,
+  .dio = {7, 6, LMIC_UNUSED_PIN}
+};
+
+// Callback LMIC (on garde juste les infos utiles)
+void onEvent(ev_t ev) {
+  if (ev == EV_JOINED) {
+    LMIC_setLinkCheckMode(0);  // Important pour éviter perte mémoire
+  } else if (ev == EV_TXCOMPLETE) {
+    Serial.println(F("✅ Uplink transmis."));
+  }
+}
+
+// Fonction d'envoi
+void sendTemperature() {
+  float tf = dht.readTemperature();
+  if (!isnan(tf)) {
+    int16_t t = (int16_t)(tf * 10);  // ex: 26.4 → 264
+    uint8_t payload[2] = { highByte(t), lowByte(t) };
+    LMIC_setTxData2(1, payload, 2, 0);
+    Serial.print(F("📤 Température envoyée : "));
+    Serial.println(tf);
+  } else {
+    Serial.println(F("❌ Erreur capteur DHT11"));
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  delay(2000);
+  Serial.println(F("🚀 Initialisation LoRa Uplink"));
+
+  dht.begin();
+  os_init();
+  LMIC_reset();
+  LMIC_startJoining();
+}
+
+void loop() {
+  static unsigned long last = 0;
+  os_runloop_once();
+
+  // Envoi toutes les 60s si bien rejoint
+  if (millis() - last > 60000 && LMIC.devaddr != 0 && !(LMIC.opmode & OP_TXRXPEND)) {
+    sendTemperature();
+    last = millis();
+  }
+}
